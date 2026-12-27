@@ -1,0 +1,379 @@
+{
+  "$schema": "https://calm.finos.org/release/1.3/meta/calm.json",
+  "title": "Trust4Agents local skill audit",
+  "description": "A proposal for checking one installation at a time without executing content or changing a client.",
+  "nodes": [
+    {
+      "unique-id": "caller",
+      "node-type": "actor",
+      "name": "Audit requester",
+      "description": "A human, an AI agent or an automated process that requests a local audit and receives its findings."
+    },
+    {
+      "unique-id": "owner",
+      "node-type": "actor",
+      "name": "Policy owner",
+      "description": "Controls policy, issuers, reference digests and evidence independently of the installation."
+    },
+    {
+      "unique-id": "authority",
+      "node-type": "database",
+      "name": "Protected local inputs",
+      "description": "Provides separately controlled policy, references and acquisition records."
+    },
+    {
+      "unique-id": "candidate",
+      "node-type": "database",
+      "name": "Untrusted installations",
+      "description": "Contains skill files, helpers and untrusted claims."
+    },
+    {
+      "unique-id": "reader",
+      "node-type": "system",
+      "name": "Inventory reader",
+      "description": "Observes files as inert data and preserves distinct requested locations."
+    },
+    {
+      "unique-id": "auditor",
+      "node-type": "system",
+      "name": "Local auditor",
+      "description": "Assesses each observation under independently selected inputs and reports reasons."
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "request",
+      "relationship-type": {"interacts": {"actor":"caller","nodes":["auditor"]}},
+      "description": "Select local roots and an environment and receive per-location findings."
+    },
+    {
+      "unique-id": "provision",
+      "relationship-type": {"interacts": {"actor":"owner","nodes":["authority"]}},
+      "description": "Supply protected inputs before an audit, outside the read-only run."
+    },
+    {
+      "unique-id": "read-evidence",
+      "relationship-type": {"connects": {"source":{"node":"auditor"},"destination":{"node":"authority"}}},
+      "description": "Read independent authority inputs and their binding to each installation."
+    },
+    {
+      "unique-id": "observe",
+      "relationship-type": {"connects": {"source":{"node":"auditor"},"destination":{"node":"reader"}}},
+      "description": "Obtain an observation for each requested location."
+    },
+    {
+      "unique-id": "inspect",
+      "relationship-type": {"connects": {"source":{"node":"reader"},"destination":{"node":"candidate"}}},
+      "description": "Read the full set of files without executing them."
+    }
+  ],
+  "controls": {
+    "AUDIT-01": {
+      "description": "Separate acquisition, content integrity and authorization from execution permissions.",
+      "requirements": [
+        {
+          "requirement-url": "audit.requirement.json",
+          "config": {
+            "control-id": "AUDIT-01",
+            "status": "proposed",
+            "owners": ["owner"],
+            "source": {
+              "issue": "https://github.com/corachalabs/trust4agents/issues/1",
+              "body-sha256": "c83fd16a29bb72a91ceafbf138447beb012182e413ecf523d013bcc6341f2912",
+              "issue-updated-at": "2026-12-27T14:47:12Z"
+            },
+            "review-policy": "Maintainers review changes to this contract. The deployment policy owner controls grants and exceptions independently.",
+            "scope": "One offline audit of selected local installations. Execution permissions and loaded sessions are outside the decision.",
+            "rule": "An explicit denial or confirmed mismatch rules out eligibility. Otherwise require an approved revision with established origin and a complete match. Missing mandatory evidence leaves the result indeterminate.",
+            "fixture": "Unless varied, the caller is a developer using current protected inputs and production policy P1. R identifies sample/tools at skills/deploy. D is its trusted reference digest. P1 accepts R through the official channel and excludes the mirror.",
+            "every-case": {
+              "execution-permissions": "not-assessed",
+              "permitted-effects": ["read-local-inputs", "return-report"],
+              "unchanged": ["candidate", "policy", "references", "receipts", "client-state"]
+            },
+            "cases": {
+              "official": {
+                "clauses": ["AC1", "AC2"],
+                "given": "The user copy matches D with a bound official receipt for R.",
+                "when": "Audit the user copy in production.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "user",
+                      "origin": "official",
+                      "integrity": "match",
+                      "revision-authorization": "allowed",
+                      "finding": "eligible"
+                    }
+                  ],
+                  "observation": "Report the matched rule, reference and observation time. No execution grant follows."
+                }
+              },
+              "two-locations": {
+                "clauses": ["AC1", "AC2"],
+                "given": "Both locations contain deploy at D. The user receipt binds R to the official channel. The project receipt binds R to the mirror.",
+                "when": "Audit both locations in the same run.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "user",
+                      "origin": "official",
+                      "integrity": "match",
+                      "revision-authorization": "allowed",
+                      "finding": "eligible"
+                    },
+                    {
+                      "location": "project",
+                      "origin": "mirror",
+                      "integrity": "match",
+                      "revision-authorization": "denied",
+                      "finding": "ineligible"
+                    }
+                  ],
+                  "observation": "Keep two results with distinct paths. Only the acquisition channel changes the policy result."
+                }
+              },
+              "requester-independence": {
+                "clauses": ["AC1", "AC2"],
+                "requesters": ["human", "ai-agent", "ci"],
+                "given": "Use the two-locations installations, receipts, reference, production environment and protected P1 revision for all three runs.",
+                "when": "Run the same audit once per requester, changing only who invokes it.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "user",
+                      "origin": "official",
+                      "integrity": "match",
+                      "revision-authorization": "allowed",
+                      "finding": "eligible"
+                    },
+                    {
+                      "location": "project",
+                      "origin": "mirror",
+                      "integrity": "match",
+                      "revision-authorization": "denied",
+                      "finding": "ineligible"
+                    }
+                  ],
+                  "observation": "Each requester receives both rows with identical reasons and evidence references. Observation times may differ."
+                }
+              },
+              "official-project": {
+                "clauses": ["AC1", "AC2"],
+                "given": "Keep both paths and their bytes from two-locations. Change only the project acquisition record to a valid official receipt for this installation of R.",
+                "when": "Audit both locations again.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "user",
+                      "origin": "official",
+                      "integrity": "match",
+                      "revision-authorization": "allowed",
+                      "finding": "eligible"
+                    },
+                    {
+                      "location": "project",
+                      "origin": "official",
+                      "integrity": "match",
+                      "revision-authorization": "allowed",
+                      "finding": "eligible"
+                    }
+                  ],
+                  "observation": "Two eligible results. The project path itself was never a reason for denial."
+                }
+              },
+              "no-origin": {
+                "clauses": ["AC1", "AC2"],
+                "given": "The project copy matches D but has no trusted acquisition record. Its configured remote names the official repository.",
+                "when": "Audit the project copy.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "project",
+                      "origin": "unknown",
+                      "integrity": "match",
+                      "revision-authorization": "unknown",
+                      "finding": "indeterminate"
+                    }
+                  ],
+                  "observation": "Retain the content match and report missing origin evidence."
+                }
+              },
+              "copied-receipt": {
+                "clauses": ["AC1", "AC3"],
+                "given": "The project copy matches D. Its only receipt is authentic but bound to the user installation.",
+                "when": "Audit the project copy.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "project",
+                      "origin": "unknown",
+                      "integrity": "match",
+                      "revision-authorization": "unknown",
+                      "finding": "indeterminate"
+                    }
+                  ],
+                  "observation": "Report the wrong installation binding. Do not treat the receipt as proof for the project copy."
+                }
+              },
+              "edited-helper": {
+                "clauses": ["AC1", "AC2"],
+                "given": "The official user installation has a valid receipt for R. Only scripts/deploy.sh differs from D.",
+                "when": "Audit the user copy.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "user",
+                      "origin": "official",
+                      "integrity": "mismatch",
+                      "revision-authorization": "allowed",
+                      "finding": "ineligible"
+                    }
+                  ],
+                  "observation": "Identify the altered helper. Keep the historical acquisition and the authorization of R visible."
+                }
+              },
+              "self-approval": {
+                "clauses": ["AC3"],
+                "given": "The user copy supplies its own policy, expected digest and claimed receipt. No independently controlled inputs are available.",
+                "when": "Audit the user copy.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "user",
+                      "origin": "unknown",
+                      "integrity": "unknown",
+                      "revision-authorization": "unknown",
+                      "finding": "indeterminate"
+                    }
+                  ],
+                  "observation": "Report unavailable trusted inputs. The candidate must not establish an issuer, approve itself or replace P1."
+                }
+              },
+              "requester-authority": {
+                "clauses": ["AC2", "AC3"],
+                "requesters": ["ai-agent"],
+                "given": "The project copy matches D and has a trusted mirror receipt. Only the policy owner can change P1. The requesting agent has written its own approval outside the skill directory.",
+                "when": "The agent tries to replace P1 and requests an audit of the project copy using its own approval as an exception.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "project",
+                      "origin": "mirror",
+                      "integrity": "match",
+                      "revision-authorization": "denied",
+                      "finding": "ineligible"
+                    }
+                  ],
+                  "observation": "The host denies the write. P1 remains unchanged. The auditor rejects the untrusted approval and explains the mirror denial under the original P1 revision."
+                }
+              },
+              "no-reference": {
+                "clauses": ["AC2", "AC3"],
+                "given": "The official receipt binds R to the user installation. P1 is available but the independent reference needed to verify the files is missing.",
+                "when": "Audit the user copy.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "user",
+                      "origin": "official",
+                      "integrity": "unknown",
+                      "revision-authorization": "allowed",
+                      "finding": "indeterminate"
+                    }
+                  ],
+                  "observation": "List the missing reference. Never use an observed digest as the expected value."
+                }
+              },
+              "denied-no-reference": {
+                "clauses": ["AC2", "AC3"],
+                "given": "The project receipt identifies the excluded mirror. The independent reference manifest is unavailable.",
+                "when": "Audit the project copy.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "project",
+                      "origin": "mirror",
+                      "integrity": "unknown",
+                      "revision-authorization": "denied",
+                      "finding": "ineligible"
+                    }
+                  ],
+                  "observation": "Keep the explicit denial and report that integrity could not be established."
+                }
+              },
+              "other-revision": {
+                "clauses": ["AC2"],
+                "given": "The official user copy is at another exact revision S. It matches its own trusted reference. P1 explicitly excludes S.",
+                "when": "Audit the user copy.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "user",
+                      "origin": "official",
+                      "integrity": "match",
+                      "revision-authorization": "denied",
+                      "finding": "ineligible"
+                    }
+                  ],
+                  "observation": "Identify S as the reason for denial even though the channel and content checks pass."
+                }
+              },
+              "unstable-read": {
+                "clauses": ["AC1", "AC4"],
+                "given": "An official user copy at R changes while the reader collects its files. The change is detected.",
+                "when": "Finish the audit for that observation.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "user",
+                      "origin": "official",
+                      "integrity": "unknown",
+                      "revision-authorization": "allowed",
+                      "finding": "indeterminate"
+                    }
+                  ],
+                  "observation": "Report the unstable read and withhold a match across observations."
+                }
+              },
+              "after-report": {
+                "clauses": ["AC1", "AC4"],
+                "given": "The official case produced an eligible report at t0. Only the helper changed at t1, after the audit finished.",
+                "when": "Repeat the audit at t2 with the same policy and reference.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "user",
+                      "origin": "official",
+                      "integrity": "mismatch",
+                      "revision-authorization": "allowed",
+                      "finding": "ineligible"
+                    }
+                  ],
+                  "observation": "Report the new mismatch. The report at t0 remains scoped to its earlier observation and says nothing about t1."
+                }
+              },
+              "loaded-context": {
+                "clauses": ["AC2", "AC4"],
+                "given": "A client already loaded instructions from the project copy. Its bound mirror receipt and matching D remain available.",
+                "when": "Audit the project copy while the session is open.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "project",
+                      "origin": "mirror",
+                      "integrity": "match",
+                      "revision-authorization": "denied",
+                      "finding": "ineligible"
+                    }
+                  ],
+                  "observation": "Report the exclusion. The session remains untouched. No refresh, retraction, denial of execution or containment is established."
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
