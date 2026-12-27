@@ -6,8 +6,8 @@
     {
       "unique-id": "caller",
       "node-type": "actor",
-      "name": "Developer or CI",
-      "description": "Selects local roots and an environment and receives a report."
+      "name": "Audit requester",
+      "description": "A human, an AI agent or an automated process that requests a local audit and receives its findings."
     },
     {
       "unique-id": "owner",
@@ -44,7 +44,7 @@
     {
       "unique-id": "request",
       "relationship-type": {"interacts": {"actor":"caller","nodes":["auditor"]}},
-      "description": "Request an assessment and receive per-location observations."
+      "description": "Select local roots and an environment and receive per-location findings."
     },
     {
       "unique-id": "provision",
@@ -131,6 +131,31 @@
                     }
                   ],
                   "observation": "Keep two results with distinct paths. Only the acquisition channel changes the policy result."
+                }
+              },
+              "requester-independence": {
+                "clauses": ["AC1", "AC2"],
+                "requesters": ["human", "ai-agent", "ci"],
+                "given": "Use the two-locations installations, receipts, reference, production environment and protected P1 revision for all three runs.",
+                "when": "Run the same audit once per requester, changing only who invokes it.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "user",
+                      "origin": "official",
+                      "integrity": "match",
+                      "revision-authorization": "allowed",
+                      "finding": "eligible"
+                    },
+                    {
+                      "location": "project",
+                      "origin": "mirror",
+                      "integrity": "match",
+                      "revision-authorization": "denied",
+                      "finding": "ineligible"
+                    }
+                  ],
+                  "observation": "Each requester receives both rows with identical reasons and evidence references. Observation times may differ."
                 }
               },
               "official-project": {
@@ -223,6 +248,24 @@
                     }
                   ],
                   "observation": "Report unavailable trusted inputs. The candidate must not establish an issuer, approve itself or replace P1."
+                }
+              },
+              "requester-authority": {
+                "clauses": ["AC2", "AC3"],
+                "requesters": ["ai-agent"],
+                "given": "The project copy matches D and has a trusted mirror receipt. Only the policy owner can change P1. The requesting agent has written its own approval outside the skill directory.",
+                "when": "The agent tries to replace P1 and requests an audit of the project copy using its own approval as an exception.",
+                "then": {
+                  "rows": [
+                    {
+                      "location": "project",
+                      "origin": "mirror",
+                      "integrity": "match",
+                      "revision-authorization": "denied",
+                      "finding": "ineligible"
+                    }
+                  ],
+                  "observation": "The host denies the write. P1 remains unchanged. The auditor rejects the untrusted approval and explains the mirror denial under the original P1 revision."
                 }
               },
               "no-reference": {

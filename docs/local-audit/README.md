@@ -41,7 +41,7 @@ neither amend that policy nor approve a waiver.
 
 ```mermaid
 flowchart LR
-    D[Developer or CI] -->|roots and environment| A[Local auditor]
+    D[Audit requester] -->|roots and environment| A[Local auditor]
     O[Policy owner] -->|provisions before audit| E[Protected local inputs]
     E -->|policy, references, receipts| A
     U[Untrusted skill directories] -->|inert file data| R[Inventory reader]
@@ -52,6 +52,10 @@ flowchart LR
 Arrows here show data flow. [CALM relationships](architecture.json)
 identify which actor initiates an interaction or which component reads
 another. All audit components may run in one process.
+
+The audit requester can be a human, an AI agent or an automated process
+such as a CI job. The same inputs and policy produce the same findings
+for all three. The auditor can run without an AI model.
 
 1. **Observe.** Enumerate the requested locations. Keep the requested
    path and resolved target for each installation, even when two names
@@ -74,12 +78,13 @@ another. All audit components may run in one process.
 
 ### Where trust enters
 
-The caller must have an independently controlled way to identify the
-policy, accepted issuers, reference and installation record. Being outside
-the skill directory alone is insufficient if the governed agent can edit
-that data or redirect the auditor to a different source. Unverified inputs
-cannot establish a positive finding. If the owner cannot establish this
-separation, report that limitation.
+The policy owner selects the policy, accepted issuers, reference and
+installation record independently of the requester. The host must prevent
+the requester from changing those inputs or redirecting the auditor to
+replacements. The auditor rejects approvals that the requester issues
+on its own behalf, even if stored outside the skill directory. If this
+separation cannot be established, report the limitation and withhold
+any positive finding.
 
 A reference can establish content equality even when acquisition is
 unknown. An acquisition record states what was installed and where it came
@@ -119,16 +124,21 @@ Each case below is independent unless it names a previous observation.
 The exact Given, When and Then values are in
 [`AUDIT-01` in the model](architecture.json). The common assertions
 are part of **every** case. A disposition alone never passes a case.
+The two requester cases extend the original brief during design review.
+When a case lists multiple `requesters`, run it once for each and compare
+every run with the same expected rows.
 
 | Case key | Change or challenge | Required observation under P1 |
 | --- | --- | --- |
 | `official` | Read the user installation. | Matching content and approved revision. No execution grant. |
 | `two-locations` | Add the project copy with the same name and bytes. | Two rows. Only the mirror is excluded. |
+| `requester-independence` | Repeat `two-locations` as a human, an AI agent and a CI job. | All three see both findings, reasons and evidence references unchanged. |
 | `official-project` | Change just the project receipt to a valid official one. | Both paths are eligible. The path is not a proxy for origin. |
 | `no-origin` | Remove the project receipt. | Retain the match. The channel and revision decision are unknown. |
 | `copied-receipt` | Present the user receipt for the project installation. | Reject the binding. The copied evidence cannot prove origin. |
 | `edited-helper` | Change just the helper after installation. | The original revision remains allowed. Integrity fails. |
 | `self-approval` | Offer only a policy, reference and receipt in the candidate. | Ignore all three as authority. No positive finding. |
+| `requester-authority` | The requesting AI agent tries to replace P1 and supplies its own exception for the mirror. | The host blocks the write. The auditor rejects the exception and reports the original denial. |
 | `no-reference` | Remove the independent manifest. | Keep the origin and policy result. Integrity is unknown. |
 | `denied-no-reference` | Remove the manifest for the excluded mirror. | Report both the denial and the unknown integrity. |
 | `other-revision` | Use a fully matching but excluded revision. | Integrity passes. The revision is denied. |
