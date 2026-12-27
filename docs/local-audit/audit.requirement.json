@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:trust4agents:local-audit:requirement:v1",
+  "title": "Proposed acceptance cases for a local skill audit",
+  "type": "object",
+  "required": [
+    "control-id",
+    "status",
+    "owners",
+    "source",
+    "review-policy",
+    "scope",
+    "rule",
+    "fixture",
+    "every-case",
+    "cases"
+  ],
+  "properties": {
+    "control-id": {"const": "AUDIT-01"},
+    "status": {"const": "proposed"},
+    "owners": {"const": ["owner"]},
+    "source": {
+      "type": "object",
+      "required": ["issue", "issue-updated-at", "body-sha256"],
+      "properties": {
+        "issue": {"const": "https://github.com/corachalabs/trust4agents/issues/1"},
+        "body-sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "issue-updated-at": {"$ref": "#/$defs/text"}
+      },
+      "additionalProperties": false
+    },
+    "review-policy": {"$ref": "#/$defs/text"},
+    "scope": {"$ref": "#/$defs/text"},
+    "rule": {"$ref": "#/$defs/text"},
+    "fixture": {"$ref": "#/$defs/text"},
+    "every-case": {
+      "const": {
+        "execution-permissions": "not-assessed",
+        "permitted-effects": ["read-local-inputs", "return-report"],
+        "unchanged": ["candidate", "policy", "references", "receipts", "client-state"]
+      }
+    },
+    "cases": {
+      "type": "object",
+      "required": [
+        "official",
+        "two-locations",
+        "official-project",
+        "no-origin",
+        "copied-receipt",
+        "edited-helper",
+        "self-approval",
+        "no-reference",
+        "denied-no-reference",
+        "other-revision",
+        "unstable-read",
+        "after-report",
+        "loaded-context"
+      ],
+      "additionalProperties": {"$ref": "#/$defs/case"}
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "case": {
+      "type": "object",
+      "required": ["clauses", "given", "when", "then"],
+      "properties": {
+        "clauses": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum":["AC1","AC2","AC3","AC4"]}},
+        "given": {"$ref": "#/$defs/text"},
+        "when": {"$ref": "#/$defs/text"},
+        "then": {
+          "type": "object",
+          "required": ["rows", "observation"],
+          "properties": {
+            "rows": {"type": "array", "minItems": 1, "items": {"$ref":"#/$defs/row"}},
+            "observation": {"$ref": "#/$defs/text"}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "row": {
+      "type": "object",
+      "required": ["location", "origin", "integrity", "revision-authorization", "finding"],
+      "properties": {
+        "location": {"enum": ["user","project"]},
+        "origin": {"enum": ["official","mirror","unknown"]},
+        "integrity": {"enum": ["match","mismatch","unknown"]},
+        "revision-authorization": {"enum": ["allowed","denied","unknown"]},
+        "finding": {"enum": ["eligible","ineligible","indeterminate"]}
+      },
+      "additionalProperties": false
+    }
+  }
+}
