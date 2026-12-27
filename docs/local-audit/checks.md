@@ -34,7 +34,10 @@ a time under `controls.AUDIT-01.requirements[0].config` unless noted.
 | In the top-level relationships, route `read-evidence` to `candidate` instead of `authority`. | Reject the missing independent evidence route. |
 | Change the actor in the `provision` relationship from `owner` to `caller`. | Reject policy provisioning by the requester. |
 | Set the `no-origin` finding to `eligible`. | Valid shape. The claim needs a separate check. |
-| Delete the project row from `two-locations`. | Valid shape. A reviewer must catch the omission. |
+| Delete the project row from `two-locations`. | Valid shape. One installation is missing. |
+| Copy the eligible project row from `official-project` into `no-origin` as a second row. | Valid shape. The same location has contradictory results. |
+| Change just the origin in `self-approval` to `official`. | Valid shape. The receipt is untrusted. |
+| Replace the entire `self-approval` row with the row from `official`. | Valid shape. All fields agree but the candidate has approved itself. |
 | Omit `ai-agent` from `requester-independence.requesters`. | Valid shape. One requester would go untested. |
 | In `requester-independence`, mark the project revision allowed and the finding eligible. | Valid shape. The result differs from `two-locations`. |
 | In `requester-authority`, mark the mirror revision allowed and the finding eligible. | Valid shape. The self-issued exception changed the decision. |
@@ -44,49 +47,45 @@ the check inconclusive.
 
 ## 2. Challenge the findings
 
-Before looking at the proposed results, predict them from the inputs.
-P1 requires a confirmed official channel. No receipt means the origin
-is unknown, even when the bytes match. AC1 also requires a reviewer
-to see both installations in the example. Those are independent reasons
-to reject the first two structurally valid edits. The requester cases
-also require all three callers and preserve the original mirror denial
-even when the agent supplies its own exception.
+The [P1 review inputs](audit-cases.jq) describe each installation
+independently of the proposed answers. Check them against the brief
+and the [case table](README.md#challenge-the-design) before trusting them.
+For example, the copied receipt belongs to the user installation. It
+cannot establish the project's origin, even when the bytes match. An
+edited helper keeps its original receipt but fails the digest comparison.
 
-This optional `jq` check compares the proposed rows against those
-expectations and the decision order in the [proposed rule](README.md#audit-01--proposed-decision-rule).
-Use the same check for the original and the edited copies.
+The checker derives origin, integrity, revision authorization and the
+finding from these inputs under the [proposed rule](README.md#audit-01--proposed-decision-rule).
+It checks the exact case IDs, requesters and locations, including repeated
+locations, then compares every field of all 18 rows. Order is immaterial.
+This catches a coherent but false approval even if all four fields change.
+
+Run both commands from a reviewed copy of this directory with `jq`
+(tested with 1.7.1). For a different proposal, replace only the final
+`architecture.json` argument with the path to its model.
 
 ```sh
-jq -e '
-  .controls["AUDIT-01"].requirements[0].config.cases as $cases
-  | def rows($id): $cases[$id].then.rows;
-    def locations($id): [rows($id)[].location] | sort;
-    def ordered($id): rows($id) | sort_by(.location);
-    def expected:
-      if .integrity == "mismatch" or .["revision-authorization"] == "denied"
-      then "ineligible"
-      elif .origin == "official" and .integrity == "match"
-        and .["revision-authorization"] == "allowed"
-      then "eligible"
-      else "indeterminate" end;
-    (locations("two-locations") == ["project","user"])
-    and (($cases["requester-independence"].requesters | sort) == ["ai-agent","ci","human"])
-    and (ordered("requester-independence") == ordered("two-locations"))
-    and ($cases["requester-authority"].requesters == ["ai-agent"])
-    and (rows("requester-authority") == [rows("two-locations")[] | select(.location == "project")])
-    and (rows("requester-authority")[0]["revision-authorization"] == "denied")
-    and (locations("official-project") == ["project","user"])
-    and (rows("no-origin")[0].origin == "unknown")
-    and (rows("no-origin")[0].finding == "indeterminate")
-    and all($cases[].then.rows[]; .finding == expected)
-' architecture.json
+jq -L . -se 'include "audit-cases"; check_audit' architecture.json
+jq -L . -se -f test-audit-cases.jq architecture.json
 ```
 
-Expect `true` for the original and `false` for each structurally valid
-edit above. This checks selected invariants. It cannot establish that the
-stated inputs are true or that the reviewer should accept the proposed
-rule. If a change edits the rule and the check together, compare both
-with the independent brief and the version the owner approved, if any.
+The first command expects one document and prints `true` for the
+original. Each structurally valid error above must fail with a nonzero
+exit status and a difference showing the path, expected value and actual
+value. For example, changing only the claimed origin in `self-approval`
+reports `AUDIT-01/self-approval/user/origin` with expected `unknown`
+and actual `official`. A tool error leaves the review inconclusive.
+
+The [regression tests](test-audit-cases.jq) first require a clean model.
+They change one result at a time in memory and require a diagnostic at
+the affected path. Expect 13 rejected false approvals, five rejected
+false denials, eight other rejected changes and a successful reordering.
+
+These inputs and checks are themselves proposals. For later reviews,
+keep the owner-approved revision of the checks, schemas and inputs
+separate from the candidate. Review changes to that baseline independently.
+Reviewers still need to read the scenario text, clause mappings and
+observations, assess the evidence and decide whether P1 is appropriate.
 
 ## 3. What an implementation would have to demonstrate
 

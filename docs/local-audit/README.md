@@ -153,6 +153,8 @@ assume current evidence. They establish no universal lifetime.
 
 ## Check the proposal
 
-[Validate the model and challenge its assumptions](checks.md). The cases
-are specifications for future tests. No Trust4Agents implementation has
+[Check the model and challenge its assumptions](checks.md). The
+[P1 review inputs](audit-cases.jq) let reviewers derive the expected
+results for all 15 cases independently of the proposed answers.
+These cases specify future tests. No Trust4Agents implementation has
 been exercised.
