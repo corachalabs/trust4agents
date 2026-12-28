@@ -25,3 +25,26 @@ jobs:
         run: make setup
       - name: Check formatting, lint, test and install the CLI
         run: make check
+
+  ci-gate:
+    name: ci-gate
+    needs: cli
+    # A skipped required check can allow a merge. Evaluate every matrix outcome.
+    if: ${{ always() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the gate policy offline
+        run: bash .github/ci/test-gate.sh
+      - name: Evaluate this matrix attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/ci/gate.sh
