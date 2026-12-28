@@ -41,31 +41,35 @@ Review [mise.toml](mise.toml) before trusting it. Its tasks call the same
 If a system compiler shadows rustup, put the rustup proxies first on
 `PATH` and rerun setup.
 
-For pull requests and pushes to `main`, [CI](.github/workflows/check.yml)
-runs `make setup` and `make check` on a native runner for each of the
-three development targets. The [smoke test](tests/install.sh)
+[CI](.github/workflows/check.yml) runs `make setup` and `make check` on
+native runners for all three development targets. The [smoke test](tests/install.sh)
 invokes the installed binary by absolute path in a directory with spaces
 and compares the working directory and temporary home after the run.
 These checks do not publish packages or install hooks.
 
 ## Read the CI result
 
-The `ci-gate` job checks the three platform results for the same commit,
-workflow run and attempt. It reads job metadata and check annotations with
-read-only permissions. Review changes to the workflow and the
-[gate policy](.github/ci/) together.
+The [gate](.github/ci/) reads GitHub job metadata and annotations for the
+same commit, workflow run and attempt. Failures, manual cancellations,
+missing jobs and ambiguous evidence always block the gate.
 
-On a pull request, both Ubuntu jobs must pass. If GitHub cancels the macOS
-job before assigning a runner or starting any steps, the gate requires
-both the hosted runner allocation error and the macOS ARM64 capacity notice.
-Only that combination produces a passing gate with an **incomplete validation**
-warning. GitHub may still show the workflow as failed. Rerun the macOS job
-to complete coverage.
+| Trigger | Check | Required coverage |
+| --- | --- | --- |
+| Pull request or push to `main` | `ci-gate` | Both Ubuntu jobs and macOS, with the capacity exception below |
+| Tag push or manual run, including on `main` | `release-gate` | All three native jobs must pass |
 
-Failed tests, other cancellations, missing jobs and unrecognized evidence
-block the gate. Pushes to `main` require all three jobs to pass. Incomplete
-coverage cannot establish release readiness. Requiring `ci-gate` for merges
-is a separate repository setting.
+Only `ci-gate` can pass with an **incomplete validation** warning. GitHub
+must have cancelled macOS before assigning a runner or executing any steps
+and reported both the allocation error and the macOS ARM64 capacity notice.
+The overall workflow may still appear red. Rerun macOS to complete coverage.
+
+## Verify a release candidate
+
+Push the candidate tag or run **Check Trust4Agents** manually on the candidate
+ref. Verify that the run used the exact commit intended for publication.
+Record the successful `release-gate` run and attempt alongside the candidate.
+If the commit changes, repeat verification. A passing `ci-gate` alone cannot
+qualify a release. Publication requires a separate decision.
 
 Run `bash .github/ci/test-gate.sh` with Bash and jq to test the policy offline.
 The live gate also uses the GitHub CLI. Building and running `t4a` requires
