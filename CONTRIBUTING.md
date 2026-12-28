@@ -13,9 +13,9 @@ install on the audit host. The standard library covers the current argument
 handling, including Unix arguments that are not valid UTF-8. Building from
 source requires a Rust toolchain and a native linker.
 
-The development targets are Ubuntu 26.04 on x64 and ARM64, and macOS on
-Apple silicon. Use Rust and Cargo 1.101.0 with rustfmt and Clippy, GNU Make,
-a POSIX shell and the standard command-line utilities.
+We support development on Ubuntu 26.04 (x64 and ARM64) and macOS 26 (ARM64).
+Use Rust and Cargo 1.101.0 with rustfmt and Clippy, GNU Make, a POSIX shell
+and the standard command-line utilities.
 Use a C build toolchain on Linux or the Xcode Command Line Tools on macOS.
 The version in [rust-toolchain.toml](rust-toolchain.toml) applies automatically
 with rustup. A standalone toolchain of the same version on `PATH` also works.
@@ -42,8 +42,8 @@ If a system compiler shadows rustup, put the rustup proxies first on
 `PATH` and rerun setup.
 
 For pull requests and pushes to `main`, [CI](.github/workflows/check.yml)
-runs `make setup` and `make check` on native Ubuntu 26.04 runners for
-both x64 and ARM64. The [smoke test](tests/install.sh)
+runs `make setup` and `make check` on a native runner for each of the
+three development targets. The [smoke test](tests/install.sh)
 invokes the installed binary by absolute path in a directory with spaces
 and compares the working directory and temporary home after the run.
 These checks do not publish packages or install hooks.
