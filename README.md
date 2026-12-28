@@ -14,7 +14,7 @@ version information only. It cannot yet inspect or approve a skill.
 
 ## Try the CLI
 
-With Rust 1.94.1, Cargo, rustfmt, Clippy, Make and a native linker on
+With Rust 1.101.0, Cargo, rustfmt, Clippy, Make and a native linker on
 your path, run these commands from a clean checkout.
 
 ```sh
