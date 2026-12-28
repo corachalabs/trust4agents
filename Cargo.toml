@@ -1,0 +1,12 @@
+[package]
+name = "trust4agents"
+version = "0.1.0-dev"
+edition = "2024"
+description = "Read-only local skill audit CLI for Trust4Agents"
+license = "AGPL-3.0-only"
+repository = "https://github.com/corachalabs/trust4agents"
+publish = false
+
+[[bin]]
+name = "t4a"
+path = "src/main.rs"

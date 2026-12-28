@@ -1,0 +1,24 @@
+[tools]
+rust = "1.94.1"
+
+# Select the pinned toolchain even when a system compiler precedes rustup.
+[settings]
+activate_aggressive = true
+
+[tasks.setup]
+run = "make setup"
+
+[tasks.format]
+run = "make format"
+
+[tasks.lint]
+run = "make lint"
+
+[tasks.test]
+run = "make test"
+
+[tasks.smoke]
+run = "make smoke"
+
+[tasks.check]
+run = "make check"
