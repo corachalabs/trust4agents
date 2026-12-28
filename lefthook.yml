@@ -1,0 +1,9 @@
+pre-commit:
+  jobs:
+    - name: Check staged whitespace
+      run: git diff --cached --check
+
+pre-push:
+  jobs:
+    - name: Check the CLI and isolated installation
+      run: make check
