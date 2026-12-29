@@ -30,7 +30,7 @@ matrix=$(jq -nc '
      ]};
   {total_count: 4, jobs: [
     success("ubuntu-26.04"), success("ubuntu-26.04-arm"),
-    success("macos-26"), {name: "ci-gate", status: "in_progress"}
+    success("macos-26-intel"), {name: "ci-gate", status: "in_progress"}
   ]}')
 cancelled=$(jq -c '.jobs[2] += {
   id: 3, check_run_url: "https://api.example.invalid/repos/example/project/check-runs/3",

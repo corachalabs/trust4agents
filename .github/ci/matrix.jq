@@ -23,7 +23,7 @@ if length != 3 or any(.[];
 then error("Expected three completed jobs for this revision and attempt") end |
 if (job("ubuntu-26.04") | passed | not) or (job("ubuntu-26.04-arm") | passed | not)
 then error("Both Ubuntu checks must pass") end |
-job("macos-26") |
+job("macos-26-intel") |
 if passed then "verified"
 elif permits_incomplete_coverage and .conclusion == "cancelled" and
      .runner_id == 0 and .runner_name == "" and .steps == [] and
