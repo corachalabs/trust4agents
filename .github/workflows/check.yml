@@ -33,7 +33,17 @@ jobs:
       - name: Prepare the pinned Rust toolchain and locked dependencies
         run: make setup
       - name: Check formatting, lint, test and install the CLI
-        run: make check
+        run: |
+          # Temporary negative control for this PR. Remove before review.
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            cat > tests/ci_probe.rs <<'RUST'
+          #[test]
+          fn deliberate_gate_failure() {
+              panic!("intentional CI pilot failure");
+          }
+          RUST
+          fi
+          make check
 
   ci-gate:
     name: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && 'release-gate' || 'ci-gate' }}
