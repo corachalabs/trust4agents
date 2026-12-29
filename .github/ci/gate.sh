@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Only an unassigned macOS PR job can reach the annotation check.
+# Only an unassigned macOS job on a PR or a main push can reach the annotation check.
 set -euo pipefail
 
 repo="repos/$GITHUB_REPOSITORY"
@@ -7,7 +7,7 @@ attempt="$repo/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
 decision=$(
   gh api "$attempt/jobs?per_page=100" |
     jq -er --argjson run "$GITHUB_RUN_ID" --argjson attempt "$GITHUB_RUN_ATTEMPT" \
-      --arg sha "$HEAD_SHA" --arg event "$GITHUB_EVENT_NAME" \
+      --arg sha "$HEAD_SHA" --arg event "$GITHUB_EVENT_NAME" --arg ref "$GITHUB_REF" \
       --arg checks "$GITHUB_API_URL/$repo/check-runs/" -f .github/ci/matrix.jq
 )
 
@@ -30,5 +30,5 @@ then
 fi
 
 url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/job/$decision"
-echo "::warning::Incomplete PR validation. No macOS 26 ARM64 runner was available. $url"
-echo "**Incomplete PR validation.** Both Ubuntu jobs passed. GitHub could not allocate a [macOS 26 ARM64 runner]($url). Rerun this job before release." >> "$GITHUB_STEP_SUMMARY"
+echo "::warning::Incomplete validation. No macOS 26 ARM64 runner was available. $url"
+echo "**Incomplete validation.** Both Ubuntu jobs passed. GitHub could not allocate a [macOS 26 ARM64 runner]($url). Release candidates require a separate run with all three platforms passing." >> "$GITHUB_STEP_SUMMARY"

@@ -42,54 +42,72 @@ capacity='[
 ]'
 
 check() {
-  local expected=$1 event=$2 jobs=$3 change=$4 annotations=${5:-[]} actual=blocked
+  local expected=$1 jobs=$2 change=$3 annotations=${4:-[]} actual=blocked
   JOBS=$(jq -ce "$change" <<< "$jobs")
   export JOBS
   : > "$GITHUB_STEP_SUMMARY"
-  if GITHUB_EVENT_NAME=$event ANNOTATIONS=$annotations API_STATUS=${6:-0} \
+  if ANNOTATIONS=$annotations API_STATUS=${5:-0} \
       bash .github/ci/gate.sh > "$tmp/log" 2>&1; then
     actual=unknown
     if grep -q '^All three' "$GITHUB_STEP_SUMMARY"; then actual=verified; fi
     if grep -q '^::warning::Incomplete' "$tmp/log" &&
-       grep -q 'Incomplete PR validation.*runs/42/job/3' "$GITHUB_STEP_SUMMARY"; then
+       grep -q 'Incomplete validation.*runs/42/job/3' "$GITHUB_STEP_SUMMARY"; then
       actual=incomplete
     fi
   fi
   if [[ $actual != "$expected" ]]; then
-    echo "Expected $expected, got $actual for $event $change" >&2
+    echo "Expected $expected, got $actual for $GITHUB_EVENT_NAME $GITHUB_REF $change" >&2
     cat "$tmp/log" >&2
     exit 1
   fi
 }
 
-check verified pull_request "$matrix" .
-check verified push "$matrix" .
-check incomplete pull_request "$cancelled" . "$capacity"
-check blocked push "$cancelled" . "$capacity"
-check blocked pull_request "$cancelled" . '[]'
-check blocked pull_request "$cancelled" . '[{"message":"Cancelled by user"}]'
-check blocked pull_request "$cancelled" . "$(jq '.[0:1]' <<< "$capacity")"
-check blocked pull_request "$cancelled" . "$(jq '. + [{}]' <<< "$capacity")"
-check blocked pull_request "$cancelled" . 'invalid JSON'
-check blocked pull_request "$cancelled" . "$capacity" 1
-for change in \
-  '.jobs[0].conclusion = "failure"' \
-  '.jobs[1].conclusion = "cancelled"' \
-  '.jobs[1].steps[1].conclusion = "skipped"' \
-  '.jobs[2].conclusion = "failure"' \
-  '.jobs[2].conclusion = "timed_out"' \
-  '.jobs[2].runner_id = 1' \
-  '.jobs[2].steps = [{}]' \
-  '.jobs[2].head_sha = "old"' \
-  '.jobs[2].run_id = 41' \
-  '.jobs[2].run_attempt = 1' \
-  '.jobs[2].check_run_url = "wrong"' \
-  '.jobs[2].labels = ["another-runner"]' \
-  '.jobs[0] = .jobs[1]' \
-  'del(.jobs[0]) | .total_count = 3' \
-  '.total_count = 5'; do
-  check blocked pull_request "$cancelled" "$change" "$capacity"
-done
-check blocked pull_request "$matrix" '.jobs[2].conclusion = "failure"' "$capacity"
-check blocked pull_request "$matrix" '.jobs[2].steps[1].conclusion = "failure"'
+check_integration() {
+  export GITHUB_EVENT_NAME=$1 GITHUB_REF=$2
+  check verified "$matrix" .
+  check incomplete "$cancelled" . "$capacity"
+  check blocked "$cancelled" . '[]'
+  check blocked "$cancelled" . '[{"message":"Cancelled by user"}]'
+  check blocked "$cancelled" . "$(jq '.[0:1]' <<< "$capacity")"
+  check blocked "$cancelled" . "$(jq '. + [{}]' <<< "$capacity")"
+  check blocked "$cancelled" . 'invalid JSON'
+  check blocked "$cancelled" . "$capacity" 1
+  for change in \
+    '.jobs[0].conclusion = "failure"' \
+    '.jobs[1].conclusion = "cancelled"' \
+    '.jobs[1].steps[1].conclusion = "skipped"' \
+    '.jobs[2].conclusion = "failure"' \
+    '.jobs[2].conclusion = "timed_out"' \
+    '.jobs[2].runner_id = 1' \
+    '.jobs[2].steps = [{}]' \
+    '.jobs[2].head_sha = "old"' \
+    '.jobs[2].run_id = 41' \
+    '.jobs[2].run_attempt = 1' \
+    '.jobs[2].check_run_url = "wrong"' \
+    '.jobs[2].labels = ["another-runner"]' \
+    '.jobs[0] = .jobs[1]' \
+    'del(.jobs[0]) | .total_count = 3' \
+    '.total_count = 5'; do
+    check blocked "$cancelled" "$change" "$capacity"
+  done
+  check blocked "$matrix" '.jobs[2].conclusion = "failure"' "$capacity"
+  check blocked "$matrix" '.jobs[2].steps[1].conclusion = "failure"'
+}
+
+check_strict() {
+  export GITHUB_EVENT_NAME=$1 GITHUB_REF=$2
+  local gate='.jobs[3].name = "release-gate"'
+  check verified "$matrix" "$gate"
+  check blocked "$cancelled" "$gate" "$capacity"
+  check blocked "$matrix" "$gate | .jobs[2].conclusion = \"failure\""
+}
+
+check_integration pull_request refs/pull/42/merge
+check_integration push refs/heads/main
+check_strict push refs/tags/v1.0.0
+check_strict push refs/tags/main
+check_strict workflow_dispatch refs/heads/main
+check_strict workflow_dispatch refs/tags/v1.0.0
+check_strict release refs/tags/v1.0.0
+check_strict push refs/heads/maintenance
 echo "CI gate checks passed."

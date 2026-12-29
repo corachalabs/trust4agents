@@ -11,8 +11,12 @@ def passed:
     index("Prepare the pinned Rust toolchain and locked dependencies") != null and
     index("Check formatting, lint, test and install the CLI") != null);
 
+# A manual candidate check on main must stay strict.
+def permits_incomplete_coverage:
+  $event == "pull_request" or ($event == "push" and $ref == "refs/heads/main");
+
 if .total_count != (.jobs | length) then error("Incomplete job list") end |
-[.jobs[] | select(.name != "ci-gate")] |
+[.jobs[] | select(.name != "ci-gate" and .name != "release-gate")] |
 if length != 3 or any(.[];
     .run_id != $run or .run_attempt != $attempt or .head_sha != $sha or
     .status != "completed")
@@ -21,7 +25,7 @@ if (job("ubuntu-26.04") | passed | not) or (job("ubuntu-26.04-arm") | passed | n
 then error("Both Ubuntu checks must pass") end |
 job("macos-26") |
 if passed then "verified"
-elif $event == "pull_request" and .conclusion == "cancelled" and
+elif permits_incomplete_coverage and .conclusion == "cancelled" and
      .runner_id == 0 and .runner_name == "" and .steps == [] and
      (.id | type) == "number" and
      .check_run_url == ($checks + (.id | tostring))
