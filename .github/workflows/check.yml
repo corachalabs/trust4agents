@@ -18,11 +18,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-26.04, ubuntu-26.04-arm, macos-26-intel]
+        runner: [ubuntu-26.04, ubuntu-26.04-arm, macos-26]
     runs-on: ${{ matrix.runner }}
     # ci-gate checks every step and verifies the reason for an unassigned job.
     continue-on-error: >-
-      ${{ matrix.runner == 'macos-26-intel' &&
+      ${{ matrix.runner == 'macos-26' &&
           (github.event_name == 'pull_request' ||
            (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
     timeout-minutes: 10
@@ -33,17 +33,7 @@ jobs:
       - name: Prepare the pinned Rust toolchain and locked dependencies
         run: make setup
       - name: Check formatting, lint, test and install the CLI
-        run: |
-          # Temporary negative control for this PR. Remove before review.
-          if [[ "$RUNNER_OS" == "macOS" ]]; then
-            cat > tests/ci_probe.rs <<'RUST'
-          #[test]
-          fn deliberate_gate_failure() {
-              panic!("intentional CI pilot failure");
-          }
-          RUST
-          fi
-          make check
+        run: make check
 
   ci-gate:
     name: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && 'release-gate' || 'ci-gate' }}
