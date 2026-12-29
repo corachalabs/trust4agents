@@ -61,7 +61,11 @@ missing jobs and ambiguous evidence always block the gate.
 Only `ci-gate` can pass with an **incomplete validation** warning. GitHub
 must have cancelled macOS before assigning a runner or executing any steps
 and reported both the allocation error and the macOS ARM64 capacity notice.
-The overall workflow may still appear red. Rerun macOS to complete coverage.
+On pull requests and pushes to `main`, the macOS job uses job-level
+`continue-on-error`. Read `ci-gate` for the integration result. It checks the
+individual steps even if GitHub reports success for the job. A failed test
+still blocks integration. Rerun the full workflow to complete coverage in
+one attempt. Tags and manual runs keep all three jobs strict.
 
 ## Verify a release candidate
 

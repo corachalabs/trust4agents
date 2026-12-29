@@ -20,6 +20,11 @@ jobs:
       matrix:
         runner: [ubuntu-26.04, ubuntu-26.04-arm, macos-26]
     runs-on: ${{ matrix.runner }}
+    # ci-gate checks every step and verifies the reason for an unassigned job.
+    continue-on-error: >-
+      ${{ matrix.runner == 'macos-26' &&
+          (github.event_name == 'pull_request' ||
+           (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
