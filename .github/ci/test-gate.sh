@@ -91,7 +91,16 @@ check_integration() {
     check blocked "$cancelled" "$change" "$capacity"
   done
   check blocked "$matrix" '.jobs[2].conclusion = "failure"' "$capacity"
-  check blocked "$matrix" '.jobs[2].steps[1].conclusion = "failure"'
+  # A tolerated job can report success even when a required step did not pass.
+  for change in \
+    '.jobs[2].steps[0].conclusion = "failure"' \
+    '.jobs[2].steps[1].conclusion = "failure"' \
+    '.jobs[2].steps[1].conclusion = "cancelled"' \
+    '.jobs[2].steps[1].conclusion = "skipped"' \
+    'del(.jobs[2].steps[1])'; do
+    check blocked "$matrix" "$change" "$capacity"
+  done
+  check blocked "$cancelled" '.jobs[2].conclusion = "success"' "$capacity"
 }
 
 check_strict() {
@@ -100,6 +109,7 @@ check_strict() {
   check verified "$matrix" "$gate"
   check blocked "$cancelled" "$gate" "$capacity"
   check blocked "$matrix" "$gate | .jobs[2].conclusion = \"failure\""
+  check blocked "$matrix" "$gate | .jobs[2].steps[1].conclusion = \"failure\""
 }
 
 check_integration pull_request refs/pull/42/merge
